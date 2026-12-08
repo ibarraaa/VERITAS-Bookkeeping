@@ -1,0 +1,36 @@
+CREATE DATABASE IF NOT EXISTS veritas_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE veritas_db;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('client','bookkeeper','admin') NOT NULL DEFAULT 'client',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS documents (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  client_id INT UNSIGNED NOT NULL,
+  original_filename VARCHAR(255) NOT NULL,
+  stored_filename VARCHAR(100) NOT NULL UNIQUE,
+  mime_type VARCHAR(100) NOT NULL,
+  file_size BIGINT UNSIGNED NOT NULL,
+  upload_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('Pending','Verified') NOT NULL DEFAULT 'Pending',
+  verified_by INT UNSIGNED NULL,
+  verified_at DATETIME NULL,
+  CONSTRAINT fk_documents_client FOREIGN KEY (client_id) REFERENCES users(id),
+  CONSTRAINT fk_documents_verifier FOREIGN KEY (verified_by) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  action VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_audit_created (created_at),
+  CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
